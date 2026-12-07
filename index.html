@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Relay</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg-body: #06080f;
+  --bg-app: #0a0d1a;
+  --bg-header: rgba(10,13,26,0.85);
+  --bg-card: rgba(255,255,255,0.035);
+  --bg-card-hover: rgba(255,255,255,0.06);
+  --bg-input: rgba(255,255,255,0.06);
+  --border-color: rgba(255,255,255,0.07);
+  --text-main: #fff;
+  --text-muted: #8a8fa3;
+  --accent: #6366f1;
+  --accent-2: #a855f7;
+  --accent-grad: linear-gradient(135deg,#6366f1,#a855f7);
+  --success: #22c55e;
+  --danger: #ef4444;
+  --shadow: 0 8px 24px rgba(0,0,0,0.35);
+  --radius: 18px;
+}
+body.light-theme {
+  --bg-body: #eef1f6; --bg-app: #ffffff; --bg-header: rgba(255,255,255,0.9);
+  --bg-card: rgba(0,0,0,0.025); --bg-card-hover: rgba(0,0,0,0.05);
+  --bg-input: rgba(0,0,0,0.045); --border-color: rgba(0,0,0,0.08);
+  --text-main: #0a0d1a; --text-muted: #6b7280;
+  --shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+body.night-theme {
+  --bg-body: #000; --bg-app: #000; --bg-header: rgba(0,0,0,0.9);
+  --bg-card: rgba(255,255,255,0.05); --bg-card-hover: rgba(255,255,255,0.09);
+  --bg-input: rgba(255,255,255,0.08); --border-color: rgba(255,255,255,0.1);
+  --text-main: #fff; --text-muted: #7a7f8c;
+}
+body.premium-active { --accent:#f59e0b; --accent-2:#ec4899; --accent-grad:linear-gradient(135deg,#f59e0b,#ec4899); }
+
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', sans-serif; -webkit-tap-highlight-color:transparent; }
+body { background:var(--bg-body); color:var(--text-main); height:100vh; display:flex; justify-content:center; align-items:center; overflow:hidden; transition: background-color 0.35s, color 0.35s; }
+.app { width:100%; max-width:430px; height:100%; background:var(--bg-app); position:relative; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 0 80px rgba(0,0,0,0.5); }
+
+.screen { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--bg-app); z-index:5; transition:transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.3s; }
+.screen.hidden { opacity:0; pointer-events:none; transform:translateX(30px); }
+.screen.active { opacity:1; transform:translateX(0); }
+
+.header { padding:16px 18px; background:var(--bg-header); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; z-index:10; }
+.header h1 { font-size:21px; font-weight:800; letter-spacing:-0.5px; }
+.icon-btn { width:40px; height:40px; border-radius:50%; background:var(--bg-input); border:none; color:var(--text-main); font-size:18px; cursor:pointer; display:flex; justify-content:center; align-items:center; transition:background 0.2s, transform 0.15s; }
+.icon-btn:active { transform:scale(0.9); background:var(--bg-card-hover); }
+
+/* Вход */
+.login-bg { position:absolute; inset:0; background: radial-gradient(circle at 20% 20%, rgba(99,102,241,0.25), transparent 50%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.25), transparent 50%); z-index:0; animation:bgFloat 12s ease-in-out infinite alternate; }
+@keyframes bgFloat { from { transform:scale(1); } to { transform:scale(1.15); } }
+.login-content { position:relative; z-index:1; display:flex; flex-direction:column; height:100%; justify-content:center; padding-bottom:40px; }
+.login-header { text-align:center; margin-bottom:30px; padding:0 20px; }
+.login-logo { width:96px; height:96px; background:var(--accent-grad); border-radius:30px; margin:0 auto 22px; display:flex; justify-content:center; align-items:center; font-size:44px; color:#fff; box-shadow:0 16px 48px rgba(99,102,241,0.45); animation:logoFloat 3s ease-in-out infinite; }
+@keyframes logoFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+.login-header h1 { font-size:34px; font-weight:800; letter-spacing:-1.5px; margin-bottom:8px; }
+.login-header p { color:var(--text-muted); font-size:14px; }
+.login-body { padding:0 30px; }
+.login-tabs { display:flex; gap:8px; margin-bottom:16px; background:var(--bg-input); padding:5px; border-radius:14px; border:1px solid var(--border-color); }
+.login-tab { flex:1; padding:11px; border-radius:10px; border:none; background:transparent; color:var(--text-muted); font-size:14px; font-weight:700; cursor:pointer; transition:all 0.25s; }
+.login-tab.active { background:var(--accent-grad); color:#fff; box-shadow:0 4px 14px rgba(99,102,241,0.35); }
+.login-field { position:relative; display:flex; align-items:center; background:var(--bg-input); border:1.5px solid var(--border-color); border-radius:14px; padding:4px 14px; margin-bottom:8px; transition:border-color 0.2s; }
+.login-field:focus-within { border-color:var(--accent); box-shadow:0 0 0 4px rgba(99,102,241,0.15); }
+.login-field-icon { font-size:18px; margin-right:10px; flex-shrink:0; }
+.login-field input { flex:1; padding:14px 0; background:transparent; border:none; color:var(--text-main); font-size:16px; outline:none; width:100%; }
+.login-error { color:var(--danger); font-size:13px; font-weight:600; min-height:18px; padding:0 4px 8px; text-align:center; opacity:0; transition:opacity 0.2s; }
+.login-error.show { opacity:1; }
+.login-hint { text-align:center; color:var(--text-muted); font-size:12px; margin-top:16px; line-height:1.4; }
+
+/* Код */
+.code-inputs { display:flex; gap:10px; justify-content:center; margin-bottom:12px; }
+.code-cell { width:48px; height:58px; text-align:center; background:var(--bg-input); border:2px solid var(--border-color); border-radius:14px; color:var(--text-main); font-size:24px; font-weight:800; outline:none; transition:all 0.2s; }
+.code-cell:focus { border-color:var(--accent); box-shadow:0 0 0 4px rgba(99,102,241,0.15); transform:translateY(-2px); }
+.code-cell.filled { border-color:var(--accent); background:rgba(99,102,241,0.1); }
+.code-cell.error { border-color:var(--danger); background:rgba(239,68,68,0.1); animation:shake 0.4s; }
+@keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+
+.btn { width:100%; padding:15px; background:var(--accent-grad); border:none; border-radius:14px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; margin-top:8px; transition:transform 0.15s, opacity 0.2s; box-shadow:0 6px 20px rgba(99,102,241,0.3); }
+.btn:active { transform:scale(0.97); }
+.btn:disabled { opacity:0.5; cursor:not-allowed; }
+.btn.secondary { background:var(--bg-input); color:var(--text-main); box-shadow:none; }
+.btn.danger { background:var(--danger); box-shadow:0 6px 20px rgba(239,68,68,0.25); }
+
+/* Список */
+.search-wrap { padding:12px 16px 6px; }
+.search-wrap input { width:100%; padding:12px 16px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; color:var(--text-main); font-size:14px; outline:none; transition:border-color 0.2s; }
+.search-wrap input:focus { border-color:var(--accent); }
+.chat-list { flex:1; overflow-y:auto; padding:10px 12px 20px; }
+.chat-item { display:flex; align-items:center; gap:14px; padding:13px 14px; border-radius:var(--radius); cursor:pointer; margin-bottom:6px; transition:background 0.2s, transform 0.1s; }
+.chat-item:active { transform:scale(0.98); background:var(--bg-card-hover); }
+.avatar { width:54px; height:54px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-weight:800; font-size:20px; color:#fff; flex-shrink:0; box-shadow:0 4px 14px rgba(0,0,0,0.2); }
+.chat-info { flex:1; min-width:0; }
+.chat-name { font-weight:700; font-size:16px; margin-bottom:3px; }
+.chat-prev { font-size:13px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Чат */
+.chat-header { justify-content:flex-start; gap:12px; }
+.chat-header .avatar { width:42px; height:42px; font-size:17px; }
+.chat-header-info { display:flex; flex-direction:column; min-width:0; }
+.chat-header-info h1 { font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chat-status { font-size:12px; color:var(--success); margin-top:2px; font-weight:500; }
+.messages { flex:1; overflow-y:auto; padding:18px 16px; display:flex; flex-direction:column; gap:10px; background:var(--bg-app); }
+.msg-wrapper { display:flex; flex-direction:column; max-width:82%; position:relative; animation:msgAppear 0.25s cubic-bezier(0.4,0,0.2,1); }
+.msg-wrapper.me { align-self:flex-end; align-items:flex-end; }
+.msg-wrapper.other { align-self:flex-start; align-items:flex-start; }
+@keyframes msgAppear { from { opacity:0; transform:translateY(12px) scale(0.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+.msg { padding:11px 15px; border-radius:20px; font-size:15px; line-height:1.45; word-break:break-word; }
+.msg.me { background:var(--accent-grad); border-bottom-right-radius:6px; color:#fff; box-shadow:0 4px 14px rgba(99,102,241,0.25); }
+.msg.other { background:var(--bg-input); border:1px solid var(--border-color); border-bottom-left-radius:6px; color:var(--text-main); }
+.msg-time { font-size:10px; color:rgba(255,255,255,0.65); text-align:right; margin-top:5px; font-weight:500; }
+.msg.other .msg-time { color:var(--text-muted); }
+.delete-btn { position:absolute; top:-6px; right:-6px; background:var(--danger); color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-size:12px; cursor:pointer; display:none; align-items:center; justify-content:center; z-index:10; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
+.msg-wrapper:hover .delete-btn { display:flex; }
+@keyframes giftPop { 0%{transform:scale(0);opacity:0;} 50%{transform:scale(1.2);} 70%{transform:scale(0.9);} 100%{transform:scale(1);opacity:1;} }
+@keyframes giftFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+.msg-gift { font-size:60px !important; text-align:center; display:block; margin:15px auto; animation:giftPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275), giftFloat 3s ease-in-out infinite; filter:drop-shadow(0 0 15px rgba(251,191,36,0.6)); }
+.msg-gift-bubble { background:transparent !important; border:none !important; box-shadow:none !important; max-width:100% !important; }
+
+.attachment-panel { display:none; background:var(--bg-header); backdrop-filter:blur(20px); border-top:1px solid var(--border-color); padding:16px; }
+.attachment-title { display:block; font-size:11px; color:var(--text-muted); margin-bottom:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+.attachment-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+.attachment-item { font-size:30px; text-align:center; cursor:pointer; padding:6px; border-radius:12px; transition:transform 0.15s, background 0.2s; }
+.attachment-item:hover { transform:scale(1.15); background:var(--bg-card-hover); }
+
+.input-area { padding:12px 14px; background:var(--bg-header); backdrop-filter:blur(20px); border-top:1px solid var(--border-color); display:flex; gap:6px; align-items:center; }
+.input-area input { flex:1; padding:13px 16px; background:var(--bg-input); border:1.5px solid var(--border-color); border-radius:26px; color:var(--text-main); font-size:15px; outline:none; transition:border-color 0.2s; }
+.input-area input:focus { border-color:var(--accent); }
+.send-btn { width:46px; height:46px; border-radius:50%; background:var(--accent-grad); border:none; color:#fff; font-size:18px; cursor:pointer; flex-shrink:0; display:flex; justify-content:center; align-items:center; transition:transform 0.15s; box-shadow:0 4px 16px rgba(99,102,241,0.35); }
+.send-btn:active { transform:scale(0.9); }
+.smart-chip { padding:9px 16px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:20px; color:var(--text-main); font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background 0.2s, transform 0.1s; }
+.smart-chip:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+.smart-chip:active { transform:scale(0.94); }
+
+/* Настройки */
+.content-pad { padding:20px 18px 30px; overflow-y:auto; flex:1; }
+.settings-section { margin-bottom:26px; }
+.settings-title { font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:12px; padding-left:6px; }
+.settings-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+.setting-item { display:flex; justify-content:space-between; align-items:center; padding:16px; border-bottom:1px solid var(--border-color); transition:background 0.2s; }
+.setting-item:last-child { border-bottom:none; }
+.setting-item[onclick] { cursor:pointer; }
+.setting-item[onclick]:active { background:var(--bg-card-hover); }
+.setting-info { display:flex; flex-direction:column; gap:4px; flex:1; }
+.setting-label { font-weight:600; font-size:15px; }
+.setting-desc { font-size:12px; color:var(--text-muted); }
+.setting-icon { width:36px; height:36px; border-radius:10px; background:var(--bg-input); display:flex; justify-content:center; align-items:center; font-size:18px; margin-right:12px; flex-shrink:0; }
+
+.switch { position:relative; width:48px; height:28px; flex-shrink:0; }
+.switch input { opacity:0; width:0; height:0; }
+.switch-track { position:absolute; inset:0; background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; transition:background 0.25s; }
+.switch-track::before { content:''; position:absolute; width:22px; height:22px; border-radius:50%; background:#fff; top:2px; left:2px; transition:transform 0.25s; box-shadow:0 2px 6px rgba(0,0,0,0.25); }
+.switch input:checked + .switch-track { background:var(--accent); border-color:var(--accent); }
+.switch input:checked + .switch-track::before { transform:translateX(20px); }
+
+.theme-switcher { display:flex; gap:10px; margin-top:12px; width:100%; }
+.theme-btn { flex:1; padding:14px 8px; border-radius:14px; border:2px solid var(--border-color); background:var(--bg-input); color:var(--text-main); cursor:pointer; font-weight:600; font-size:13px; transition:all 0.2s; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.theme-btn .theme-emoji { font-size:22px; }
+.theme-btn.active { background:var(--accent-grad); color:#fff; border-color:transparent; box-shadow:0 6px 20px rgba(99,102,241,0.3); }
+.theme-btn:active { transform:scale(0.96); }
+
+.slider-wrapper { padding:16px; }
+.slider-label-row { display:flex; justify-content:space-between; margin-bottom:12px; align-items:center; }
+.slider-value { font-size:13px; color:var(--accent); font-weight:800; background:var(--bg-input); padding:3px 10px; border-radius:8px; }
+input[type=range] { -webkit-appearance:none; width:100%; height:8px; background:var(--bg-input); border-radius:4px; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:var(--accent); cursor:pointer; box-shadow:0 2px 8px rgba(99,102,241,0.5); border:2px solid #fff; }
+
+.emoji-option { font-size:26px; padding:10px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:14px; cursor:pointer; transition:transform 0.15s, background 0.2s; }
+.emoji-option:hover { transform:scale(1.1); background:var(--bg-card-hover); }
+.premium-lock { position:relative; opacity:0.55; }
+.premium-lock::after { content:'🔒'; position:absolute; bottom:2px; right:2px; font-size:11px; }
+
+.premium-card { background:linear-gradient(135deg,rgba(251,191,36,0.15),rgba(168,85,247,0.15)); border:1px solid rgba(251,191,36,0.3); padding:26px; border-radius:24px; text-align:center; margin-top:20px; box-shadow:0 12px 40px rgba(251,191,36,0.15); }
+.premium-title { font-size:22px; font-weight:800; color:#fbbf24; margin-bottom:16px; }
+
+.member-item { display:flex; align-items:center; gap:12px; padding:12px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; }
+.member-status { width:9px; height:9px; border-radius:50%; background:var(--success); margin-left:auto; box-shadow:0 0 8px rgba(34,197,94,0.6); }
+.member-status.offline { background:#888; box-shadow:none; }
+
+.empty-state { text-align:center; padding:60px 24px; color:var(--text-muted); }
+.empty-state .empty-icon { font-size:56px; margin-bottom:18px; opacity:0.7; }
+.empty-state .empty-title { font-weight:700; font-size:16px; color:var(--text-main); margin-bottom:6px; }
+.empty-state .empty-desc { font-size:13px; line-height:1.5; }
+
+.dev-console { position:absolute; inset:0; background:rgba(5,7,13,0.98); z-index:100; display:flex; flex-direction:column; font-family:monospace; transform:translateY(100%); transition:transform 0.3s; }
+.dev-console.active { transform:translateY(0); }
+.dev-log { flex:1; padding:16px; overflow-y:auto; font-size:12px; color:#4ade80; line-height:1.5; }
+.dev-input-area { display:flex; padding:16px; border-top:1px solid #222; gap:10px; background:#000; }
+.dev-input-area input { flex:1; padding:11px; background:transparent; border:1px solid #4ade80; border-radius:8px; color:#4ade80; outline:none; }
+
+@keyframes gradientShift { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+body.animated-bg .messages { background:linear-gradient(-45deg,#0a0d1a,#1a0f2e,#0f1a2e,#0a0d1a); background-size:400% 400%; animation:gradientShift 10s ease infinite; }
+body.msg-color-gold .msg.me { background:linear-gradient(135deg,#fbbf24,#f59e0b) !important; }
+body.msg-color-green .msg.me { background:linear-gradient(135deg,#10b981,#22c55e) !important; }
+body.msg-color-red .msg.me { background:linear-gradient(135deg,#ef4444,#f43f5e) !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ВХОД -->
+  <div class="screen active" id="loginScreen">
+    <div class="login-bg"></div>
+    <div class="login-content">
+      <div class="login-header">
+        <div class="login-logo">💬</div>
+        <h1>Relay</h1>
+        <p>Войдите, чтобы начать общение</p>
+      </div>
+      <div class="login-body">
+        <div class="login-tabs">
+          <button class="login-tab active" id="tabPhone" onclick="switchLoginTab('phone')">📱 Телефон</button>
+          <button class="login-tab" id="tabEmail" onclick="switchLoginTab('email')">✉️ Почта</button>
+        </div>
+        <div class="login-field">
+          <span class="login-field-icon" id="loginFieldIcon">📱</span>
+          <input type="tel" id="loginInput" placeholder="+7 999 123-45-67" onkeydown="if(event.key==='Enter')doLogin()" oninput="onLoginInput(this.value)">
+        </div>
+        <div class="login-error" id="loginError"></div>
+        <button class="btn" id="loginBtn" onclick="doLogin()">Продолжить</button>
+        <p class="login-hint">Мы не передаём данные третьим лицам</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПОДТВЕРЖДЕНИЕ -->
+  <div class="screen hidden" id="verifyScreen">
+    <div class="login-bg"></div>
+    <div class="login-content">
+      <div class="login-header">
+        <div class="login-logo" style="font-size:40px;">🔐</div>
+        <h1>Подтверждение</h1>
+        <p id="verifySubtitle">Введите код из 6 цифр</p>
+      </div>
+      <div class="login-body">
+        <div class="code-inputs" id="codeInputs">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,0)" onkeydown="onCodeKey(event,0)">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,1)" onkeydown="onCodeKey(event,1)">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,2)" onkeydown="onCodeKey(event,2)">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,3)" onkeydown="onCodeKey(event,3)">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,4)" onkeydown="onCodeKey(event,4)">
+          <input type="tel" maxlength="1" inputmode="numeric" class="code-cell" oninput="onCodeInput(this,5)" onkeydown="onCodeKey(event,5)">
+        </div>
+        <div class="login-error" id="verifyError"></div>
+        <button class="btn" id="btnVerify" onclick="doVerify()">Подтвердить</button>
+        <button class="btn secondary" id="btnResend" onclick="doResend()" disabled style="margin-top:10px;">Отправить снова через <span id="resendTimer">30</span>с</button>
+        <p class="login-hint"><a href="#" onclick="event.preventDefault(); backToLogin()" style="color:var(--accent); text-decoration:none; font-weight:600;">← Изменить контакт</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- СПИСОК -->
+  <div class="screen hidden" id="listScreen">
+    <div class="header">
+      <h1>Сообщения</h1>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="btnAddBot" onclick="addBot()" title="Добавить бота">＋</button>
+        <button class="icon-btn" id="btnSettings" onclick="doSettings()">⚙️</button>
+        <button class="icon-btn" id="btnProfile" onclick="doProfile()">👤</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Поиск..." oninput="renderChats()">
+    </div>
+    <div class="chat-list" id="chatList"></div>
+  </div>
+
+  <!-- ЧАТ -->
+  <div class="screen hidden" id="chatScreen">
+    <div class="header chat-header">
+      <button class="icon-btn" id="btnBack" onclick="doBack()">←</button>
+      <div class="avatar" id="chatAvatar" onclick="openOtherProfile()" style="cursor:pointer;">A</div>
+      <div class="chat-header-info" onclick="openOtherProfile()" style="cursor:pointer;">
+        <h1 id="chatName">Бот</h1>
+        <div class="chat-status" id="chatStatus">бот · только вы</div>
+      </div>
+      <button class="icon-btn" style="margin-left:auto; display:none;" id="btnMembers" onclick="openMembers()">👥</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div id="smartReplies" style="display:none; padding:10px 14px; background:var(--bg-header); backdrop-filter:blur(20px); border-top:1px solid var(--border-color); gap:8px; overflow-x:auto;">
+      <button class="smart-chip" onclick="sendSmartReply('Привет!')">Привет!</button>
+      <button class="smart-chip" onclick="sendSmartReply('Как дела?')">Как дела?</button>
+      <button class="smart-chip" onclick="sendSmartReply('Ок')">Ок</button>
+      <button class="smart-chip" onclick="sendSmartReply('Спасибо')">Спасибо</button>
+    </div>
+    <div id="attachmentPanel" class="attachment-panel">
+      <div id="emojiSection" class="attachment-section">
+        <span class="attachment-title">Смайлики</span>
+        <div class="attachment-grid">
+          <span class="attachment-item" onclick="sendQuickMsg('😊')">😊</span>
+          <span class="attachment-item" onclick="sendQuickMsg('😎')">😎</span>
+          <span class="attachment-item" onclick="sendQuickMsg('🔥')">🔥</span>
+          <span class="attachment-item" onclick="sendQuickMsg('❤️')">❤️</span>
+          <span class="attachment-item" onclick="sendQuickMsg('👍')">👍</span>
+          <span class="attachment-item" onclick="sendQuickMsg('😂')">😂</span>
+        </div>
+      </div>
+      <div id="giftSection" class="attachment-section" style="display:none;">
+        <span class="attachment-title">Подарки</span>
+        <div class="attachment-grid">
+          <span class="attachment-item gift-item" onclick="sendGift('🐻')">🐻</span>
+          <span class="attachment-item gift-item" onclick="sendGift('🌹')">🌹</span>
+          <span class="attachment-item gift-item" onclick="sendGift('🎂')">🎂</span>
+          <span class="attachment-item gift-item" onclick="sendGift('🎁')">🎁</span>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <button class="icon-btn" id="btnEmoji" onclick="toggleAttachmentPanel('emoji')" style="background:transparent; font-size:22px; width:auto; padding:0 8px;">😊</button>
+      <button class="icon-btn" id="btnGift" onclick="toggleAttachmentPanel('gift')" style="background:transparent; font-size:22px; width:auto; padding:0 8px;">🎁</button>
+      <input type="text" id="msgInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')doSend()">
+      <button class="send-btn" id="btnSend" onclick="doSend()">➤</button>
+    </div>
+  </div>
+
+  <!-- УЧАСТНИКИ -->
+  <div class="screen hidden" id="membersScreen">
+    <div class="header">
+      <button class="icon-btn" id="btnCloseMembers" onclick="showScreen('chatScreen')">✕</button>
+      <h1>Участники</h1>
+    </div>
+    <div class="content-pad">
+      <div id="membersList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ПРОФИЛЬ СОБЕСЕДНИКА -->
+  <div class="screen hidden" id="otherProfileScreen">
+    <div class="header">
+      <button class="icon-btn" id="btnCloseOtherProfile" onclick="showScreen('chatScreen')">←</button>
+      <h1>Профиль</h1>
+    </div>
+    <div class="content-pad" style="text-align:center;">
+      <div class="avatar" style="width:100px; height:100px; font-size:40px; margin:0 auto 20px;" id="otherProfileAvatar">A</div>
+      <h2 id="otherProfileName" style="font-size:24px; font-weight:800; margin-bottom:5px;">Бот</h2>
+      <p id="otherProfileStatus" style="color:var(--success); font-weight:600; margin-bottom:20px;">бот · только вы</p>
+      <div class="settings-card" style="text-align:left; margin-bottom:20px;">
+        <div class="setting-item">
+          <div class="setting-info">
+            <span class="setting-label">О себе</span>
+            <span class="setting-desc" id="otherProfileBio">Нет описания.</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="btnWriteMessage" onclick="showScreen('chatScreen')">Написать сообщение</button>
+    </div>
+  </div>
+
+  <!-- МОЙ ПРОФИЛЬ -->
+  <div class="screen hidden" id="profileScreen">
+    <div class="header">
+      <button class="icon-btn" id="btnCloseProfile" onclick="showScreen('listScreen')">✕</button>
+      <h1>Профиль</h1>
+    </div>
+    <div class="content-pad" style="text-align:center;">
+      <div class="avatar" style="width:96px; height:96px; font-size:38px; margin:0 auto 22px;" id="profileAvatar">A</div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:24px; flex-wrap:wrap;">
+        <span class="emoji-option" onclick="setAvatar('😎')">😎</span>
+        <span class="emoji-option" onclick="setAvatar('🐱')">🐱</span>
+        <span class="emoji-option premium-lock" onclick="trySetAvatar('👑')">👑</span>
+        <span class="emoji-option premium-lock" onclick="trySetAvatar('💎')">💎</span>
+        <span class="emoji-option premium-lock" onclick="trySetAvatar('⚡')">⚡</span>
+      </div>
+      <input type="text" id="profileNameInput" style="width:100%; padding:15px; background:var(--bg-input); border:1.5px solid var(--border-color); border-radius:14px; color:var(--text-main); text-align:center; font-size:18px; outline:none; margin-bottom:20px;" oninput="onProfileNameInput(this.value)">
+      <div id="premiumBadge" style="display:none; margin-bottom:14px;">
+        <span style="background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#000; padding:6px 14px; border-radius:12px; font-weight:800; font-size:12px;">👑 PREMIUM</span>
+      </div>
+      <button class="btn danger" id="btnLogout" onclick="doLogout()">Выйти</button>
+    </div>
+  </div>
+
+  <!-- НАСТРОЙКИ -->
+  <div class="screen hidden" id="settingsScreen">
+    <div class="header">
+      <button class="icon-btn" id="btnCloseSettings" onclick="showScreen('listScreen')">✕</button>
+      <h1>Настройки</h1>
+    </div>
+    <div class="content-pad">
+      <div class="settings-section">
+        <div class="settings-title">Оформление</div>
+        <div class="settings-card">
+          <div class="setting-item" style="flex-direction:column; align-items:flex-start;">
+            <div style="display:flex; align-items:center; gap:10px; width:100%;">
+              <div class="setting-icon">🎨</div>
+              <span class="setting-label">Тема</span>
+            </div>
+            <div class="theme-switcher">
+              <button class="theme-btn active" id="themeDark" onclick="setTheme('dark')"><span class="theme-emoji">🌙</span>Тёмная</button>
+              <button class="theme-btn" id="themeLight" onclick="setTheme('light')"><span class="theme-emoji">☀️</span>Светлая</button>
+              <button class="theme-btn" id="themeNight" onclick="setTheme('night')"><span class="theme-emoji">⚫</span>Ночная</button>
+            </div>
+          </div>
+          <div class="slider-wrapper">
+            <div class="slider-label-row">
+              <span class="setting-label">Размер шрифта</span>
+              <span class="slider-value" id="fontSizeValue">15px</span>
+            </div>
+            <input type="range" id="fontSlider" min="12" max="22" value="15" oninput="onFontSlider(this.value)">
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Premium функции</div>
+        <div class="settings-card">
+          <div class="setting-item" onclick="premiumOnly(function(){toggleAnimatedBg()})">
+            <div class="setting-icon">✨</div>
+            <div class="setting-info"><span class="setting-label">Анимированный фон</span><span class="setting-desc">Градиент в чате</span></div>
+            <span id="animBgStatus" style="color:var(--text-muted); font-size:13px; font-weight:600;">Выкл</span>
+          </div>
+          <div class="setting-item" onclick="premiumOnly(function(){cycleMsgColor()})">
+            <div class="setting-icon">🎨</div>
+            <div class="setting-info"><span class="setting-label">Цвет сообщений</span><span class="setting-desc">Кастомный градиент</span></div>
+            <span id="msgColorStatus" style="color:var(--text-muted); font-size:13px; font-weight:600;">Фиолетовый</span>
+          </div>
+          <div class="setting-item" onclick="premiumOnly(function(){alert('Приоритетная поддержка активирована!')})">
+            <div class="setting-icon">⚡</div>
+            <div class="setting-info"><span class="setting-label">Приоритетная поддержка</span><span class="setting-desc">Быстрее ответим</span></div>
+            <span style="color:var(--text-muted);">→</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Уведомления</div>
+        <div class="settings-card">
+          <div class="setting-item">
+            <div class="setting-icon">🔊</div>
+            <div class="setting-info"><span class="setting-label">Звук</span></div>
+            <label class="switch"><input type="checkbox" id="chkSound" checked onchange="onSoundToggle(this.checked)"><span class="switch-track"></span></label>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon">📳</div>
+            <div class="setting-info"><span class="setting-label">Вибрация</span></div>
+            <label class="switch"><input type="checkbox" id="chkVibrate" checked onchange="onVibrateToggle(this.checked)"><span class="switch-track"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Аккаунт</div>
+        <div class="settings-card">
+          <div class="setting-item" onclick="showScreen('premiumScreen')">
+            <div class="setting-icon" style="background:linear-gradient(135deg,rgba(251,191,36,0.2),rgba(168,85,247,0.2));">👑</div>
+            <div class="setting-info"><span class="setting-label" style="color:#fbbf24;">Relay Premium</span><span class="setting-desc" id="premiumStatusDesc">Не активирован</span></div>
+            <span style="color:var(--text-muted);">→</span>
+          </div>
+          <div class="setting-item" onclick="openDev()">
+            <div class="setting-icon">🖥️</div>
+            <div class="setting-info"><span class="setting-label">Консоль разработчика</span></div>
+            <span style="color:var(--text-muted);">→</span>
+          </div>
+          <div class="setting-item" onclick="clearAllData()">
+            <div class="setting-icon" style="background:rgba(239,68,68,0.15);">🗑️</div>
+            <div class="setting-info"><span class="setting-label" style="color:var(--danger);">Очистить данные</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREMIUM -->
+  <div class="screen hidden" id="premiumScreen">
+    <div class="header"><button class="icon-btn" id="btnClosePremium" onclick="showScreen('settingsScreen')">✕</button><h1>Premium</h1></div>
+    <div class="content-pad">
+      <div class="premium-card">
+        <div style="font-size:48px; margin-bottom:10px;">👑</div>
+        <div class="premium-title">Relay Premium</div>
+        <ul style="text-align:left; color:var(--text-muted); font-size:14px; margin-bottom:22px; padding-left:20px; line-height:1.8;">
+          <li>Эксклюзивные аватарки</li>
+          <li>Анимированный фон</li>
+          <li>Кастомный цвет сообщений</li>
+          <li>Приоритетная поддержка</li>
+        </ul>
+        <button class="btn" style="background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#000; box-shadow:0 8px 24px rgba(251,191,36,0.4);" id="btnActivatePremium" onclick="activatePremium(30)">Активировать за 0 ₽</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- КОНСОЛЬ -->
+  <div class="dev-console" id="devConsole">
+    <div class="header" style="background:#000; border-color:#222;">
+      <h1 style="color:#4ade80; font-size:14px;">CONSOLE</h1>
+      <button class="icon-btn" id="btnCloseDev" style="background:#222;" onclick="closeDev()">✕</button>
+    </div>
+    <div class="dev-log" id="devLog"></div>
+    <div class="dev-input-area">
+      <input type="text" id="devInput" placeholder="Команда (help)..." onkeydown="if(event.key==='Enter')execDev()">
+      <button class="icon-btn" id="btnDevRun" style="background:rgba(74,222,128,0.2); color:#4ade80;" onclick="execDev()">Run</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+window.onerror = function(msg, src, line, col) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#b00;color:#fff;padding:10px;font-size:13px;z-index:99999;white-space:pre-wrap;';
+  d.textContent = 'JS ERROR: ' + msg + ' (line ' + line + ':' + col + ')';
+  document.body.appendChild(d);
+};
+
+var $ = function(id){return document.getElementById(id);};
+var COLORS = ['linear-gradient(135deg,#6366f1,#8b5cf6)','linear-gradient(135deg,#f59e0b,#ef4444)','linear-gradient(135deg,#10b981,#06b6d4)','linear-gradient(135deg,#ec4899,#f43f5e)'];
+
+function safeGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function safeSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function safeRemove(k){try{localStorage.removeItem(k);}catch(e){}}
+function safeParse(k,fb){try{var r=safeGet(k);if(!r)return fb;var p=JSON.parse(r);return p!=null?p:fb;}catch(e){return fb;}}
+
+// ---- EMAILJS КОНФИГ ----
+var EMAIL_SERVICE_ID = 'service_3b987ug';
+var EMAIL_TEMPLATE_ID = 'template_7ahu7b9'; // ОБНОВЛЕНО!
+var EMAIL_PUBLIC_KEY = 'IVb4xE_nxlRJ6-CT_';
+if (window.emailjs) emailjs.init(EMAIL_PUBLIC_KEY);
+
+function sendCodeToEmail(email, code) {
+  return emailjs.send(EMAIL_SERVICE_ID, EMAIL_TEMPLATE_ID, {
+    to_email: email,
+    code: code,
+    app_name: 'Relay'
+  });
+}
+
+var chats = safeParse('relay_chats', []);
+var profile = safeParse('relay_profile', { name:'Пользователь', color:COLORS[0] });
+var settings = safeParse('relay_settings', { theme:'dark', fontSize:'15px', sound:true, vibrate:true, animatedBg:false, msgColor:'default' });
+var premiumExpire = safeGet('relay_premium_expire') ? parseInt(safeGet('relay_premium_expire')) : null;
+
+if (!Array.isArray(chats)) chats = [];
+chats = chats.map(function(c){if(!c.messages||!Array.isArray(c.messages))c.messages=[];if(!c.color)c.color=COLORS[0];if(!c.name)c.name='Бот';return c;});
+
+var currentChatId = null;
+var panelOpen = false;
+var loginMode = 'phone';
+var pendingAuth = null;
+var generatedCode = null;
+var resendInterval = null;
+var resendSeconds = 30;
+
+function saveChats(){safeSet('relay_chats',JSON.stringify(chats));}
+function saveProfile(){safeSet('relay_profile',JSON.stringify(profile));}
+function saveSettings(){safeSet('relay_settings',JSON.stringify(settings));}
+
+function showScreen(id){
+  var t=$(id);if(!t)return;
+  var all=document.querySelectorAll('.screen');
+  for(var i=0;i<all.length;i++){all[i].classList.add('hidden');all[i].classList.remove('active');}
+  t.classList.remove('hidden');
+  setTimeout(function(){t.classList.add('active');},10);
+}
+
+// ---- ЛОГИН ----
+function switchLoginTab(mode){
+  loginMode=mode;
+  var tp=$('tabPhone'),te=$('tabEmail'),inp=$('loginInput'),ic=$('loginFieldIcon'),er=$('loginError');
+  if(tp)tp.classList.toggle('active',mode==='phone');
+  if(te)te.classList.toggle('active',mode==='email');
+  if(ic)ic.textContent=mode==='phone'?'📱':'✉️';
+  if(inp){
+    inp.type=mode==='phone'?'tel':'email';
+    inp.value='';
+    inp.placeholder=mode==='phone'?'+7 999 123-45-67':'example@mail.com';
+    inp.focus();
+  }
+  if(er){er.classList.remove('show');er.textContent='';}
+}
+
+function onLoginInput(val){
+  if(loginMode==='phone'){
+    var d=val.replace(/\D/g,'');
+    if(d.startsWith('8'))d='7'+d.slice(1);
+    if(!d.startsWith('7')&&d.length)d='7'+d;
+    d=d.slice(0,11);
+    var out='';
+    if(d.length)out='+'+d[0];
+    if(d.length>1)out+=' '+d.slice(1,4);
+    if(d.length>4)out+=' '+d.slice(4,7);
+    if(d.length>7)out+='-'+d.slice(7,9);
+    if(d.length>9)out+='-'+d.slice(9,11);
+    var inp=$('loginInput');
+    if(inp&&inp.value!==out)inp.value=out;
+  }
+}
+
+function validateLogin(val){
+  if(loginMode==='phone'){
+    var d=val.replace(/\D/g,'');
+    if(d.length!==11)return 'Введите 11 цифр номера';
+    if(d[0]!=='7')return 'Номер должен начинаться с +7';
+    return null;
+  } else {
+    if(!val)return 'Введите почту';
+    var re=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if(!re.test(val))return 'Некорректный адрес почты';
+    return null;
+  }
+}
+
+function showLoginError(msg){
+  var e=$('loginError');if(!e)return;
+  e.textContent=msg;e.classList.add('show');
+  var f=document.querySelector('.login-field');
+  if(f){f.style.animation='shake 0.4s';setTimeout(function(){f.style.animation='';},400);}
+}
+
+function doLogin(){
+  var inp=$('loginInput');
+  var val=inp?inp.value.trim():'';
+  var err=validateLogin(val);
+  if(err){showLoginError(err);return;}
+  $('loginError').classList.remove('show');
+  pendingAuth=val;
+  generatedCode=String(Math.floor(100000+Math.random()*900000));
+
+  if(loginMode==='email'){
+    var btn=$('loginBtn');
+    if(btn){btn.disabled=true;btn.textContent='Отправка...';}
+    sendCodeToEmail(val, generatedCode)
+      .then(function(){
+        if(btn){btn.disabled=false;btn.textContent='Продолжить';}
+        showVerifyScreen(val);
+      })
+      .catch(function(err){
+        console.error('EmailJS error:', err);
+        if(btn){btn.disabled=false;btn.textContent='Продолжить';}
+        // fallback: показываем код, чтобы не блокировать вход
+        alert('Не удалось отправить письмо.\nКод (демо): '+generatedCode+'\n\nОшибка: '+(err&&err.text?err.text:(err&&err.message?err.message:'unknown')));
+        showVerifyScreen(val);
+      });
+  } else {
+    // телефон: SMS не настроен, показываем код
+    alert('Демо-режим: ваш код — '+generatedCode);
+    showVerifyScreen(val);
+  }
+}
+
+function showVerifyScreen(contact){
+  if($('verifySubtitle')){
+    $('verifySubtitle').textContent='Код отправлен на '+contact;
+  }
+  clearCodeInputs();
+  startResendTimer();
+  showScreen('verifyScreen');
+  setTimeout(function(){
+    var first=document.querySelector('.code-cell');
+    if(first)first.focus();
+  },300);
+}
+
+function clearCodeInputs(){
+  var cells=document.querySelectorAll('.code-cell');
+  for(var i=0;i<cells.length;i++){cells[i].value='';cells[i].classList.remove('filled','error');}
+  if($('verifyError'))$('verifyError').classList.remove('show');
+}
+
+function onCodeInput(el,idx){
+  el.value=el.value.replace(/\D/g,'').slice(0,1);
+  el.classList.toggle('filled',!!el.value);
+  el.classList.remove('error');
+  if(el.value&&idx<5){
+    var cells=document.querySelectorAll('.code-cell');
+    if(cells[idx+1])cells[idx+1].focus();
+  }
+  var cells=document.querySelectorAll('.code-cell');
+  var full=true;
+  for(var i=0;i<cells.length;i++){if(!cells[i].value){full=false;break;}}
+  if(full)doVerify();
+}
+
+function onCodeKey(e,idx){
+  if(e.key==='Backspace'&&!e.target.value&&idx>0){
+    var cells=document.querySelectorAll('.code-cell');
+    if(cells[idx-1]){cells[idx-1].focus();cells[idx-1].value='';cells[idx-1].classList.remove('filled');}
+  }
+}
+
+function getEnteredCode(){
+  var cells=document.querySelectorAll('.code-cell');
+  var c='';
+  for(var i=0;i<cells.length;i++)c+=cells[i].value||'';
+  return c;
+}
+
+function doVerify(){
+  var code=getEnteredCode();
+  if(code.length!==6){showVerifyError('Введите все 6 цифр');return;}
+  if(code!==generatedCode){
+    showVerifyError('Неверный код. Попробуйте снова');
+    var cells=document.querySelectorAll('.code-cell');
+    for(var i=0;i<cells.length;i++)cells[i].classList.add('error');
+    setTimeout(function(){
+      for(var i=0;i<cells.length;i++){cells[i].value='';cells[i].classList.remove('error','filled');}
+      if(cells[0])cells[0].focus();
+    },600);
+    return;
+  }
+  if(resendInterval)clearInterval(resendInterval);
+  safeSet('relay_auth',pendingAuth);
+  chats=[];saveChats();
+  pendingAuth=null;generatedCode=null;
+  showScreen('listScreen');
+  setTimeout(renderChats,50);
+}
+
+function showVerifyError(msg){
+  var e=$('verifyError');if(!e)return;
+  e.textContent=msg;e.classList.add('show');
+}
+
+function startResendTimer(){
+  resendSeconds=30;
+  var btn=$('btnResend'),timer=$('resendTimer');
+  if(btn)btn.disabled=true;
+  if(timer)timer.textContent=resendSeconds;
+  if(resendInterval)clearInterval(resendInterval);
+  resendInterval=setInterval(function(){
+    resendSeconds--;
+    if(timer)timer.textContent=resendSeconds;
+    if(resendSeconds<=0){
+      clearInterval(resendInterval);resendInterval=null;
+      if(btn)btn.disabled=false;
+    }
+  },1000);
+}
+
+function doResend(){
+  generatedCode=String(Math.floor(100000+Math.random()*900000));
+  clearCodeInputs();
+  startResendTimer();
+  var first=document.querySelector('.code-cell');
+  if(first)first.focus();
+
+  if(loginMode==='email'&&pendingAuth){
+    sendCodeToEmail(pendingAuth,generatedCode)
+      .then(function(){showVerifyError('Новый код отправлен на почту');})
+      .catch(function(err){
+        console.error('EmailJS error:',err);
+        showVerifyError('Не удалось отправить. Код: '+generatedCode);
+      });
+  } else {
+    alert('Демо-режим: новый код — '+generatedCode);
+  }
+}
+
+function backToLogin(){
+  if(resendInterval){clearInterval(resendInterval);resendInterval=null;}
+  pendingAuth=null;generatedCode=null;
+  showScreen('loginScreen');
+}
+
+// ---- ТЕМА / PREMIUM ----
+function setTheme(theme){
+  settings.theme=theme;saveSettings();
+  document.body.classList.remove('light-theme','night-theme');
+  var d=$('themeDark'),l=$('themeLight'),n=$('themeNight');
+  if(theme==='light'){document.body.classList.add('light-theme');if(l)l.classList.add('active');if(d)d.classList.remove('active');if(n)n.classList.remove('active');}
+  else if(theme==='night'){document.body.classList.add('night-theme');if(n)n.classList.add('active');if(d)d.classList.remove('active');if(l)l.classList.remove('active');}
+  else{if(d)d.classList.add('active');if(l)l.classList.remove('active');if(n)n.classList.remove('active');}
+}
+
+function checkPremium(){
+  var a=premiumExpire&&premiumExpire>Date.now();
+  if($('premiumStatusDesc'))$('premiumStatusDesc').textContent=a?'Активен':'Не активирован';
+  if($('btnActivatePremium'))$('btnActivatePremium').style.display=a?'none':'block';
+  if($('premiumBadge'))$('premiumBadge').style.display=a?'block':'none';
+  if(a){document.body.classList.add('premium-active');if(settings.animatedBg)document.body.classList.add('animated-bg');if(settings.msgColor!=='default')document.body.classList.add('msg-color-'+settings.msgColor);}
+  else{document.body.classList.remove('premium-active','animated-bg','msg-color-gold','msg-color-green','msg-color-red');}
+}
+
+function activatePremium(days){
+  days=days||30;
+  var e=Date.now()+days*24*60*60*1000;
+  safeSet('relay_premium_expire',e);premiumExpire=e;checkPremium();
+  alert('Premium активирован на '+days+' дней!');
+}
+
+function premiumOnly(cb){if(premiumExpire&&premiumExpire>Date.now()){cb();}else{alert('🔒 Это функция Premium.');}}
+
+function toggleAnimatedBg(){settings.animatedBg=!settings.animatedBg;saveSettings();document.body.classList.toggle('animated-bg',settings.animatedBg);if($('animBgStatus'))$('animBgStatus').textContent=settings.animatedBg?'Вкл':'Выкл';}
+
+function cycleMsgColor(){
+  var c=['default','gold','green','red'],n={default:'Фиолетовый',gold:'Золотой',green:'Зелёный',red:'Красный'};
+  var i=c.indexOf(settings.msgColor);
+  settings.msgColor=c[(i+1)%c.length];saveSettings();
+  document.body.classList.remove('msg-color-gold','msg-color-green','msg-color-red');
+  if(settings.msgColor!=='default')document.body.classList.add('msg-color-'+settings.msgColor);
+  if($('msgColorStatus'))$('msgColorStatus').textContent=n[settings.msgColor];
+}
+
+// ---- АККАУНТ ----
+function doLogout(){
+  safeRemove('relay_auth');
+  chats=[];saveChats();currentChatId=null;
+  showScreen('loginScreen');
+}
+
+function doProfile(){
+  if($('profileNameInput'))$('profileNameInput').value=profile.name;
+  if($('profileAvatar')){$('profileAvatar').textContent=profile.name[0]||'A';$('profileAvatar').style.background=profile.color;}
+  showScreen('profileScreen');
+}
+
+function doSettings(){showScreen('settingsScreen');}
+
+function setAvatar(e){profile.name=e;if($('profileAvatar'))$('profileAvatar').textContent=e;if($('profileNameInput'))$('profileNameInput').value=e;saveProfile();}
+function trySetAvatar(e){premiumOnly(function(){setAvatar(e);});}
+function onProfileNameInput(v){profile.name=v;if($('profileAvatar'))$('profileAvatar').textContent=profile.name[0]||'A';saveProfile();}
+
+// ---- БОТЫ ----
+function addBot(){
+  var name=prompt('Введите имя бота (или чата):');
+  if(!name||!name.trim())return;
+  name=name.trim();
+  var color=COLORS[chats.length%COLORS.length];
+  chats.push({id:'bot_'+Date.now(),name:name,color:color,online:true,bio:'Это ваш личный бот. Здесь никто не ответит, кроме вас.',messages:[]});
+  saveChats();renderChats();
+}
+
+function renderChats(){
+  var list=$('chatList');if(!list)return;
+  var s=$('searchInput');var f=s?s.value.toLowerCase():'';
+  if(!chats.length){
+    list.innerHTML='<div class="empty-state"><div class="empty-icon">🤖</div><div class="empty-title">Пока нет чатов</div><div class="empty-desc">Нажмите «＋» вверху, чтобы добавить бота</div></div>';
+    return;
+  }
+  list.innerHTML=chats.filter(function(c){return(c.name||'').toLowerCase().indexOf(f)!==-1;}).map(function(c){
+    var last=c.messages&&c.messages.length?c.messages[c.messages.length-1]:null;
+    var prev=last?(last.from?last.from+': ':'')+(last.text||''):'Нет сообщений';
+    var init=(c.name||'?')[0];
+    return '<div class="chat-item" onclick="doOpenChat(\''+c.id+'\')"><div class="avatar" style="background:'+c.color+'">'+init+'</div><div class="chat-info"><div class="chat-name">'+c.name+'</div><div class="chat-prev">'+prev+'</div></div></div>';
+  }).join('');
+}
+
+function doOpenChat(id){
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===id){chat=chats[i];break;}}
+  if(!chat)return;
+  currentChatId=id;
+  if($('chatName'))$('chatName').textContent=chat.name;
+  if($('chatAvatar')){$('chatAvatar').textContent=(chat.name||'?')[0];$('chatAvatar').style.background=chat.color;}
+  if($('chatStatus'))$('chatStatus').textContent='бот · только вы';
+  if($('btnMembers'))$('btnMembers').style.display='none';
+  renderMessages(chat);showScreen('chatScreen');
+  if($('attachmentPanel')){$('attachmentPanel').style.display='none';panelOpen=false;}
+  if($('smartReplies'))$('smartReplies').style.display='flex';
+}
+
+function doBack(){currentChatId=null;showScreen('listScreen');renderChats();}
+
+function renderMessages(chat){
+  var box=$('messages');if(!box)return;
+  if(!chat.messages.length){
+    box.innerHTML='<div class="empty-state"><div class="empty-icon">💬</div><div class="empty-title">Начните общение</div><div class="empty-desc">Напишите первое сообщение — здесь никто не ответит автоматически</div></div>';
+    return;
+  }
+  box.innerHTML=chat.messages.map(function(m,idx){
+    var del=(!m.me)?'<button class="delete-btn" onclick="deleteMessage('+idx+')">✕</button>':'';
+    var isGift=(m.text||'').length<=2&&/\p{Emoji}/u.test(m.text||'');
+    var gc=isGift?'msg-gift':'';var bc=isGift?'msg-gift-bubble':'';
+    var t=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    return '<div class="msg-wrapper '+(m.me?'me':'other')+'">'+del+'<div class="msg '+(m.me?'me':'other')+' '+bc+'" style="font-size:'+settings.fontSize+';"><span class="'+gc+'">'+(m.text||'')+'</span><div class="msg-time">'+t+'</div></div></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+
+function deleteMessage(idx){
+  if(!confirm('Удалить сообщение?'))return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  chat.messages.splice(idx,1);saveChats();renderMessages(chat);renderChats();
+}
+
+function toggleAttachmentPanel(type){
+  var p=$('attachmentPanel'),es=$('emojiSection'),gs=$('giftSection');
+  if(!p||!es||!gs)return;
+  if(panelOpen&&((type==='emoji'&&es.style.display!=='none')||(type==='gift'&&gs.style.display!=='none'))){p.style.display='none';panelOpen=false;return;}
+  p.style.display='block';panelOpen=true;
+  if(type==='emoji'){es.style.display='block';gs.style.display='none';}else{es.style.display='none';gs.style.display='block';}
+}
+
+function sendQuickMsg(e){
+  if(!currentChatId)return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  chat.messages.push({text:e,me:true});saveChats();renderMessages(chat);toggleAttachmentPanel('emoji');
+}
+
+function sendGift(e){
+  if(!currentChatId)return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  chat.messages.push({text:e,me:true});saveChats();renderMessages(chat);toggleAttachmentPanel('gift');
+}
+
+function sendSmartReply(t){
+  if(!currentChatId)return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  chat.messages.push({text:t,me:true});saveChats();renderMessages(chat);
+  if($('smartReplies'))$('smartReplies').style.display='none';
+}
+
+function doSend(){
+  var inp=$('msgInput');var t=inp?inp.value.trim():'';
+  if(!t||!currentChatId)return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  chat.messages.push({text:t,me:true});if(inp)inp.value='';
+  saveChats();renderMessages(chat);
+  if($('smartReplies'))$('smartReplies').style.display='none';
+}
+
+function openOtherProfile(){
+  if(!currentChatId)return;
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat)return;
+  if($('otherProfileAvatar')){$('otherProfileAvatar').textContent=(chat.name||'?')[0];$('otherProfileAvatar').style.background=chat.color;}
+  if($('otherProfileName'))$('otherProfileName').textContent=chat.name;
+  if($('otherProfileStatus'))$('otherProfileStatus').textContent='бот · только вы';
+  if($('otherProfileBio'))$('otherProfileBio').textContent=chat.bio||'Нет описания.';
+  showScreen('otherProfileScreen');
+}
+
+function openMembers(){
+  var chat=null;for(var i=0;i<chats.length;i++){if(chats[i].id===currentChatId){chat=chats[i];break;}}
+  if(!chat||!chat.members)return;
+  $('membersList').innerHTML=chat.members.map(function(m){
+    return '<div class="member-item"><div class="avatar" style="width:40px;height:40px;font-size:16px;background:'+m.color+'">'+m.name[0]+'</div><div style="font-weight:600;">'+m.name+'</div><div class="member-status '+(m.online?'':'offline')+'"></div></div>';
+  }).join('');
+  showScreen('membersScreen');
+}
+
+// ---- НАСТРОЙКИ ----
+function onFontSlider(v){
+  settings.fontSize=v+'px';if($('fontSizeValue'))$('fontSizeValue').textContent=settings.fontSize;
+  var ms=document.querySelectorAll('.msg');for(var i=0;i<ms.length;i++)ms[i].style.fontSize=settings.fontSize;
+  saveSettings();
+}
+function onSoundToggle(v){settings.sound=v;saveSettings();}
+function onVibrateToggle(v){settings.vibrate=v;saveSettings();}
+function clearAllData(){if(confirm('Удалить все данные?')){try{localStorage.clear();}catch(e){}location.reload();}}
+
+// ---- КОНСОЛЬ ----
+function openDev(){$('devConsole').classList.add('active');log('Консоль открыта');}
+function closeDev(){$('devConsole').classList.remove('active');}
+function log(m){if($('devLog')){$('devLog').innerHTML+='<div>> '+m+'</div>';$('devLog').scrollTop=$('devLog').scrollHeight;}}
+function execDev(){
+  if(!$('devInput'))return;
+  var c=$('devInput').value.trim();if(!c)return;
+  log(c);$('devInput').value='';
+  if(c==='help')log('Команды: clear, reset, theme light, theme night, premium, testmail');
+  else if(c==='clear')$('devLog').innerHTML='';
+  else if(c==='reset'){try{localStorage.clear();}catch(e){}location.reload();}
+  else if(c==='theme light')setTheme('light');
+  else if(c==='theme night')setTheme('night');
+  else if(c==='premium')activatePremium(30);
+  else if(c==='testmail'){
+    log('Отправка тестового письма на relaycompan.ru@gmail.com...');
+    sendCodeToEmail('relaycompan.ru@gmail.com','123456')
+      .then(function(){log('OK: письмо отправлено');})
+      .catch(function(err){log('ERROR: '+(err&&err.text?err.text:JSON.stringify(err)));});
+  }
+  else log('Неизвестно');
+}
+
+// ---- ИНИЦИАЛИЗАЦИЯ ----
+function initUI(){
+  if($('fontSizeValue'))$('fontSizeValue').textContent=settings.fontSize;
+  if($('fontSlider'))$('fontSlider').value=parseInt(settings.fontSize);
+  if($('chkSound'))$('chkSound').checked=settings.sound;
+  if($('chkVibrate'))$('chkVibrate').checked=settings.vibrate;
+  if($('animBgStatus'))$('animBgStatus').textContent=settings.animatedBg?'Вкл':'Выкл';
+  if($('msgColorStatus')){var n={default:'Фиолетовый',gold:'Золотой',green:'Зелёный',red:'Красный'};$('msgColorStatus').textContent=n[settings.msgColor]||'Фиолетовый';}
+  setTheme(settings.theme||'dark');
+  if(safeGet('relay_auth')){showScreen('listScreen');setTimeout(renderChats,50);}else{showScreen('loginScreen');}
+  checkPremium();
+}
+
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initUI);}else{initUI();}
+</script>
+</body>
+</html>
